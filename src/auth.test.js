@@ -1,7 +1,7 @@
 import { beforeEach, expect, test } from "vitest";
 import { createAuth, passwordProblems } from "./auth";
 
-let auth, data;
+let auth, data, now;
 const person = {
   firstName: "Asha", lastName: "Rao", email: "Asha@Example.com",
   password: "Secret123", confirmPassword: "Secret123", accountType: "student",
@@ -9,11 +9,13 @@ const person = {
 
 beforeEach(() => {
   data = new Map();
-  auth = createAuth({
+  now = Date.UTC(2026, 0, 1);
+  const storage = {
     getItem: (key) => data.get(key) ?? null,
     setItem: (key, value) => data.set(key, value),
     removeItem: (key) => data.delete(key),
-  });
+  };
+  auth = createAuth(storage, () => now);
 });
 
 test("sign up, log out and log in again", async () => {
@@ -47,4 +49,23 @@ test("changing the password needs the old one", async () => {
   await auth.changePassword(email, "Secret123", "Another123");
   await expect(auth.login(email, "Secret123")).rejects.toThrow();
   await auth.login(email, "Another123");
+});
+test("five wrong passwords pause the login for a minute", async () => {
+  const { email } = await auth.signup(person);
+  for (let i = 0; i < 5; i++) await expect(auth.login(email, "wrong")).rejects.toThrow("Wrong email");
+  await expect(auth.login(email, "Secret123")).rejects.toThrow("Try again in 60 seconds");
+  now += 61_000;
+  await auth.login(email, "Secret123");
+  await expect(auth.login(email, "wrong")).rejects.toThrow("Wrong email");
+});
+test("a session ends after a week without a visit", async () => {
+  await auth.signup(person);
+  const day = 24 * 60 * 60 * 1000;
+  auth.currentUser();
+  now += 6 * day;
+  expect(auth.currentUser()).not.toBeNull(); // every visit starts the week again
+  now += 6 * day;
+  expect(auth.currentUser()).not.toBeNull();
+  now += 8 * day;
+  expect(auth.currentUser()).toBeNull();
 });

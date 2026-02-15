@@ -17,7 +17,9 @@ Many login demos accept any email and password. They look finished but do not sh
 - Signup and login with messages next to each field
 - Password rules shown while typing
 - Passwords are salted and hashed before they are saved
+- The login pauses for a minute after five wrong passwords
 - Dashboard that only opens after login
+- Sessions end after a week without a visit
 - Student and instructor accounts
 
 ## Built with

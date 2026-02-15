@@ -19,7 +19,13 @@ export function passwordProblems(password) {
   ].filter(([passed]) => !passed).map(([, text]) => text);
 }
 
-export function createAuth(storage = localStorage) {
+const ATTEMPTS = "attempts";
+const LIMIT = 5;
+const PAUSE = 60_000;
+const SEEN = "lastVisit";
+const WEEK = 7 * 24 * 60 * 60 * 1000;
+
+export function createAuth(storage = localStorage, clock = Date.now) {
   const read = () => {
     try {
       return JSON.parse(storage.getItem(ACCOUNTS)) ?? {};
@@ -38,8 +44,30 @@ export function createAuth(storage = localStorage) {
     return account && account.hash === (await hash(password, account.salt)) ? account : null;
   }
 
+  // Counted per email, also for emails without an account, so the answer gives nothing away
+  const readAttempts = () => {
+    try {
+      return JSON.parse(storage.getItem(ATTEMPTS)) ?? {};
+    } catch {
+      return {};
+    }
+  };
+  function guard(email) {
+    const { count = 0, last = 0 } = readAttempts()[`#${email}`] ?? {};
+    const wait = last + PAUSE - clock();
+    if (count >= LIMIT && wait > 0) throw new Error(`Too many attempts. Try again in ${Math.ceil(wait / 1000)} seconds`);
+  }
+  function countAttempt(email, failed) {
+    const { [`#${email}`]: old, ...rest } = readAttempts();
+    const fresh = old && clock() - old.last < PAUSE ? old.count : 0;
+    storage.setItem(ATTEMPTS, JSON.stringify(failed ? { ...rest, [`#${email}`]: { count: fresh + 1, last: clock() } } : rest));
+  }
+
   return {
     currentUser() {
+      const last = Number(storage.getItem(SEEN)) || clock();
+      if (clock() - last > WEEK) storage.removeItem(SESSION);
+      storage.setItem(SEEN, String(clock()));
       const accounts = read();
       const email = storage.getItem(SESSION);
       return email && has(accounts, email) ? open(accounts[email]) : null;
@@ -63,7 +91,10 @@ export function createAuth(storage = localStorage) {
     },
 
     async login(email, password) {
-      const account = await check(normal(email), password);
+      const id = normal(email);
+      guard(id);
+      const account = await check(id, password);
+      countAttempt(id, !account);
       // The same words for both cases, so nobody can find out which emails have an account
       if (!account) throw new Error("Wrong email or password");
       storage.setItem(SESSION, account.email);
