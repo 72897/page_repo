@@ -111,6 +111,13 @@ export function createAuth(storage = localStorage, clock = Date.now) {
       return open(accounts[email]);
     },
 
+    async deleteAccount(email, password) {
+      if (!(await check(email, password))) throw new Error("The password is wrong");
+      const { [email]: _removed, ...rest } = read();
+      write(rest);
+      storage.removeItem(SESSION);
+    },
+
     async changePassword(email, current, next) {
       if (!(await check(email, current))) throw new Error("The current password is wrong");
       const missing = passwordProblems(next);

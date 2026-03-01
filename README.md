@@ -21,6 +21,7 @@ Many login demos accept any email and password. They look finished but do not sh
 - Dashboard that only opens after login
 - Sessions end after a week without a visit
 - Student and instructor accounts
+- Accounts can be deleted with the password
 
 ## Built with
 

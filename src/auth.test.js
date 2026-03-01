@@ -69,3 +69,12 @@ test("a session ends after a week without a visit", async () => {
   now += 8 * day;
   expect(auth.currentUser()).toBeNull();
 });
+test("deleting an account needs the password and leaves other accounts alone", async () => {
+  await auth.signup({ ...person, email: "other@example.com" });
+  const { email } = await auth.signup(person);
+  await expect(auth.deleteAccount(email, "wrong")).rejects.toThrow("password is wrong");
+  await auth.deleteAccount(email, "Secret123");
+  expect(auth.currentUser()).toBeNull();
+  await expect(auth.login(email, "Secret123")).rejects.toThrow("Wrong email");
+  await auth.login("other@example.com", "Secret123");
+});

@@ -17,6 +17,10 @@ export default function AuthProvider({ children }) {
       setUser(null);
     },
     updateName: (firstName, lastName) => setUser(auth.updateName(user.email, firstName, lastName)),
+    deleteAccount: async (password) => {
+      await auth.deleteAccount(user.email, password);
+      setUser(null);
+    },
     changePassword: (current, next) => auth.changePassword(user.email, current, next),
   };
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
