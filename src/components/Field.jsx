@@ -3,6 +3,7 @@ import { FaEye, FaEyeSlash } from "react-icons/fa";
 
 const Field = ({ label, type = "text", ...input }) => {
   const [visible, setVisible] = useState(false);
+  const [caps, setCaps] = useState(false);
   const isPassword = type === "password";
 
   return (
@@ -16,6 +17,8 @@ const Field = ({ label, type = "text", ...input }) => {
             required
             type={visible ? "text" : type}
             className="bg-richblack-800 text-richblack-5 w-full p-3 border-b-2 border-blue-500 rounded-md"
+            onKeyUp={(event) => setCaps(isPassword && Boolean(event.getModifierState?.("CapsLock")))}
+            onBlur={() => setCaps(false)}
             {...input}
           />
           {isPassword && (
@@ -30,6 +33,7 @@ const Field = ({ label, type = "text", ...input }) => {
           )}
         </span>
       </label>
+      {caps && <p role="status" className="text-sm text-yellow-50 mt-1">Caps lock is on</p>}
     </div>
   );
 };
