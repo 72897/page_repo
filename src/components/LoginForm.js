@@ -24,8 +24,6 @@ const LoginForm = ({ setLoggedIn }) => {
     event.preventDefault();
     setLoggedIn(true);
     toast.success("Logged In");
-    console.log("printing the form Data");
-    console.log(formData);
     navigate("/dashboard");
   }
 

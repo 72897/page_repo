@@ -27,24 +27,12 @@ const SignupForm = ({ setLoggedIn }) => {
 
   function submitHandler(event) {
     event.preventDefault();
-    if (formData.password != formData.confirmPassword) {
-      toast.error("password do not match");
+    if (formData.password !== formData.confirmPassword) {
+      toast.error("Passwords do not match");
       return;
     }
     setLoggedIn(true);
-    toast.success("Accoutn Created");
-    const accountData = {
-      ...formData,
-    };
-
-    const finalData = {
-      ...accountData,
-      accountType,
-    };
-
-    console.log("printing account data");
-    console.log(finalData);
-
+    toast.success("Account Created");
     navigate("/dashboard");
   }
 
